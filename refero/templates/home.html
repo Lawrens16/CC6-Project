@@ -117,15 +117,10 @@
             }
 
             .program-carousel-slide {
-                flex: 0 0 80%;
-                max-width: 80%;
-            }
-
-            @media (min-width: 640px) {
-                .program-carousel-slide {
-                    flex-basis: 60%;
-                    max-width: 60%;
-                }
+                /* Use the same card width across mobile and tablet
+                   so the carousel looks consistent with desktop. */
+                flex: 0 0 60%;
+                max-width: 60%;
             }
 
             @media (min-width: 1024px) {
