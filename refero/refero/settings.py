@@ -55,17 +55,30 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.google',
     'pwa',
     'thesis',
-    'allauth.socialaccount.providers.facebook'
+    'allauth.socialaccount.providers.facebook',
+    'allauth.socialaccount.providers.github',
 ]
 
-SITE_ID = 2
+SITE_ID = 3
 
-ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
+if DEBUG:
+    # Use HTTP for local development (python manage.py runserver)
+    ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" 
+else:
+    # Use HTTPS for production/deployment (like PythonAnywhere)
+    ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
+
+# Ensure social logins (e.g. Google) can auto-create accounts without
+# forcing users through an extra signup form when we already have the
+# necessary data (email, name). This adapter only tweaks signup flow
+# and does not change core auth or models.
+SOCIALACCOUNT_ADAPTER = 'thesis.adapters.AutoSignupSocialAccountAdapter'
+SOCIALACCOUNT_AUTO_SIGNUP = True
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
