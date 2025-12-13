@@ -47,29 +47,440 @@
             <h2 class="text-xl font-bold text-slate-800">Browse by Program</h2>
         </div>
         
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <a href="{% url 'home' %}"
-               class="group relative flex flex-col items-center justify-center p-8 bg-white border rounded-2xl transition-all duration-300 
-               {% if not active_program_name %}border-sky-500 ring-4 ring-sky-500/10 shadow-lg shadow-sky-100 transform -translate-y-1{% else %}border-slate-200 shadow-sm hover:shadow-md hover:border-sky-300 hover:-translate-y-1{% endif %}">
-                <div class="h-16 w-16 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-sky-600 group-hover:bg-sky-50 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a8 8 0 11-16 0 8 8 0 0116 0z" />
-                    </svg>
-                </div>
-                <span class="mt-4 font-semibold text-slate-700 group-hover:text-sky-700 transition-colors">All Programs</span>
-            </a>
-
-            {% for program in filterable_programs %}
-                <a href="{% url 'home' %}?program={{ program.name }}"
-                   class="group relative flex flex-col items-center justify-center p-8 bg-white border rounded-2xl transition-all duration-300
-                   {% if active_program_name == program.name %}border-sky-500 ring-4 ring-sky-500/10 shadow-lg shadow-sky-100 transform -translate-y-1{% else %}border-slate-200 shadow-sm hover:shadow-md hover:border-sky-300 hover:-translate-y-1{% endif %}">
-                    <div class="relative h-16 w-16 rounded-full p-1 border border-slate-100 bg-white group-hover:border-sky-100 transition-colors">
-                        <img src="{% static program.logo_url %}" alt="{{ program.name }}" class="h-full w-full rounded-full object-cover">
+        <div class="relative" data-program-carousel>
+            <div class="program-carousel-track-wrapper overflow-hidden">
+                <div class="program-carousel-track flex gap-6">
+                    <div class="program-carousel-slide">
+                        <a href="{% url 'home' %}"
+                           class="group relative flex flex-col items-center justify-center p-8 bg-white border rounded-2xl transition-all duration-300 
+                           {% if not active_program_name %}border-sky-500 ring-4 ring-sky-500/10 shadow-lg shadow-sky-100 transform -translate-y-1{% else %}border-slate-200 shadow-sm hover:shadow-md hover:border-sky-300 hover:-translate-y-1{% endif %}">
+                            <div class="h-16 w-16 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-sky-600 group-hover:bg-sky-50 transition-colors program-logo-wrapper">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a8 8 0 11-16 0 8 8 0 0116 0z" />
+                                </svg>
+                            </div>
+                            <span class="mt-4 font-semibold text-slate-700 group-hover:text-sky-700 transition-colors">All Programs</span>
+                        </a>
                     </div>
-                    <span class="mt-4 font-semibold text-slate-700 text-center group-hover:text-sky-700 transition-colors">{{ program.name }}</span>
-                </a>
-            {% endfor %}
+
+                    {% for program in filterable_programs %}
+                        {% with display_name=program.prog_name %}
+                        <div class="program-carousel-slide">
+                            <a href="{% url 'home' %}?program={{ display_name|urlencode }}"
+                               class="group relative flex flex-col items-center justify-center p-8 bg-white border rounded-2xl transition-all duration-300
+                               {% if active_program_name == display_name %}border-sky-500 ring-4 ring-sky-500/10 shadow-lg shadow-sky-100 transform -translate-y-1{% else %}border-slate-200 shadow-sm hover:shadow-md hover:border-sky-300 hover:-translate-y-1{% endif %}">
+                                <div class="relative h-16 w-16 rounded-full p-1 border border-slate-100 bg-white group-hover:border-sky-100 transition-colors program-logo-wrapper">
+                                    <img src="{{ program.logo_url }}" alt="{{ display_name }}" class="h-full w-full rounded-full object-cover">
+                                </div>
+                                <span class="mt-4 font-semibold text-slate-700 text-center group-hover:text-sky-700 transition-colors">{{ display_name }}</span>
+                            </a>
+                        </div>
+                        {% endwith %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Navigation arrows -->
+            <button type="button" class="program-carousel-nav program-carousel-prev" aria-label="Previous program">
+                <span>&larr;</span>
+            </button>
+            <button type="button" class="program-carousel-nav program-carousel-next" aria-label="Next program">
+                <span>&rarr;</span>
+            </button>
+
+            <!-- Dots indicator -->
+            <div class="program-carousel-dots" aria-hidden="true"></div>
         </div>
+
+        <style>
+            .program-carousel-track-wrapper {
+                position: relative;
+                padding: 2rem 2.5rem 2.75rem;
+                margin-top: 0.5rem;
+                margin-bottom: 0.5rem;
+                border-radius: 1.75rem;
+                background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.98));
+                box-shadow: 0 32px 90px rgba(15, 23, 42, 0.85);
+                overflow: hidden;
+            }
+
+            @media (max-width: 640px) {
+                .program-carousel-track-wrapper {
+                    padding: 1.5rem 1.25rem 2.25rem;
+                    border-radius: 1.5rem;
+                }
+            }
+
+            .program-carousel-track {
+                will-change: transform;
+                transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+            }
+
+            .program-carousel-slide {
+                flex: 0 0 80%;
+                max-width: 80%;
+            }
+
+            @media (min-width: 640px) {
+                .program-carousel-slide {
+                    flex-basis: 60%;
+                    max-width: 60%;
+                }
+            }
+
+            @media (min-width: 1024px) {
+                .program-carousel-slide {
+                    flex-basis: 33.3333%;
+                    max-width: 33.3333%;
+                }
+            }
+
+            /* Base state for all cards in the carousel */
+            .program-carousel-slide a {
+                opacity: 0.45;
+                transform: translateY(0.25rem) scale(0.9);
+                transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1),
+                            box-shadow 0.7s cubic-bezier(0.4, 0.0, 0.2, 1),
+                            opacity 0.7s cubic-bezier(0.4, 0.0, 0.2, 1),
+                            background-color 0.7s cubic-bezier(0.4, 0.0, 0.2, 1),
+                            border-color 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+                background-color: rgba(15, 23, 42, 0.75);
+                border-color: rgba(30, 64, 175, 0.5);
+                color: #e5e7eb;
+            }
+
+            .program-carousel-slide a span {
+                color: #e5e7eb;
+            }
+
+            .program-carousel-slide:not(.is-active) img {
+                filter: blur(1px) brightness(0.75);
+            }
+
+            .program-carousel-slide.is-active a {
+                opacity: 1;
+                transform: translateY(-0.4rem) scale(1.08);
+                background: radial-gradient(circle at top, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 1));
+                border-color: rgba(148, 163, 184, 0.7);
+                box-shadow: 0 30px 90px rgba(15, 23, 42, 0.95);
+            }
+
+            .program-carousel-slide.is-active .program-logo-wrapper {
+                background: radial-gradient(circle at 30% 20%, rgba(248, 250, 252, 0.16), rgba(15, 23, 42, 0.9));
+                border-color: rgba(148, 163, 184, 0.9);
+                box-shadow: 0 18px 50px rgba(56, 189, 248, 0.45);
+            }
+
+            .program-carousel-nav {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 2.5rem;
+                height: 2.5rem;
+                border-radius: 9999px;
+                border: 1px solid rgba(148, 163, 184, 0.7);
+                background: rgba(15, 23, 42, 0.6);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #e5e7eb;
+                cursor: pointer;
+                backdrop-filter: blur(10px);
+                box-shadow: 0 18px 45px rgba(15, 23, 42, 0.9);
+                opacity: 0.9;
+                transition: opacity 0.2s ease, transform 0.2s ease;
+            }
+
+            .program-carousel-nav:hover {
+                opacity: 1;
+                transform: translateY(-50%) scale(1.03);
+            }
+
+            .program-carousel-prev {
+                left: 0.5rem;
+            }
+
+            .program-carousel-next {
+                right: 0.5rem;
+            }
+
+            .program-carousel-dots {
+                display: flex;
+                justify-content: center;
+                gap: 0.5rem;
+                margin-top: 1.5rem;
+            }
+
+            .program-carousel-dot {
+                width: 0.45rem;
+                height: 0.45rem;
+                border-radius: 9999px;
+                background: rgba(148, 163, 184, 0.6);
+                transition: background-color 0.2s ease, transform 0.2s ease;
+            }
+
+            .program-carousel-dot.is-active {
+                background: #38bdf8;
+                transform: scale(1.3);
+            }
+
+            /* On medium+ screens, float arrows slightly outside the card area */
+            @media (min-width: 768px) {
+                .program-carousel-prev {
+                    left: -2.5rem;
+                }
+
+                .program-carousel-next {
+                    right: -2.5rem;
+                }
+            }
+
+            /* Increase logo size within the program carousel */
+            [data-program-carousel] .program-logo-wrapper {
+                width: 6rem;
+                height: 6rem;
+            }
+        </style>
+
+        <script>
+            (function () {
+                const carousels = document.querySelectorAll('[data-program-carousel]');
+                const AUTO_INTERVAL = 4500;
+                const SWIPE_THRESHOLD = 40;
+
+                carousels.forEach((carousel) => {
+                    const trackWrapper = carousel.querySelector('.program-carousel-track-wrapper');
+                    const track = carousel.querySelector('.program-carousel-track');
+                    let slides = Array.from(carousel.querySelectorAll('.program-carousel-slide'));
+                    const prevBtn = carousel.querySelector('.program-carousel-prev');
+                    const nextBtn = carousel.querySelector('.program-carousel-next');
+                    const dotsContainer = carousel.querySelector('.program-carousel-dots');
+
+                    if (!trackWrapper || !track || slides.length === 0) return;
+                    
+                    // Move the last slide to the far left so that when
+                    // "All Programs" is centered, the last program appears
+                    // on its left, giving a seamless loop effect without
+                    // duplicating any cards.
+                    if (slides.length > 1) {
+                        const lastSlide = slides[slides.length - 1];
+                        track.insertBefore(lastSlide, slides[0]);
+                        slides = Array.from(carousel.querySelectorAll('.program-carousel-slide'));
+                    }
+
+                    // DOM index of the currently centered slide
+                    let currentIndex = slides.length > 1 ? 1 : 0;
+                    // Logical index for pagination dots (0 = "All Programs")
+                    let logicalIndex = 0;
+                    let autoTimer = null;
+                    let isDragging = false;
+                    let startX = 0;
+                    let startY = 0;
+
+                    const dots = slides.map((_, index) => {
+                        const dot = document.createElement('button');
+                        dot.type = 'button';
+                        dot.className = 'program-carousel-dot';
+                        // Dots act as indicators only for now; disable pointer events
+                        dot.style.pointerEvents = 'none';
+                        dotsContainer.appendChild(dot);
+                        return dot;
+                    });
+
+                    function updateDots() {
+                        dots.forEach((dot, index) => {
+                            dot.classList.toggle('is-active', index === logicalIndex);
+                        });
+                    }
+
+                    function goTo(index) {
+                        if (slides.length === 0) return;
+                        if (index < 0 || index >= slides.length) return;
+
+                        currentIndex = index;
+
+                        const activeSlide = slides[currentIndex];
+                        const wrapperRect = trackWrapper.getBoundingClientRect();
+                        const slideRect = activeSlide.getBoundingClientRect();
+                        const offset = activeSlide.offsetLeft - (wrapperRect.width - slideRect.width) / 2;
+
+                        track.style.transform = `translateX(${-offset}px)`;
+
+                        slides.forEach((slide, i) => {
+                            slide.classList.toggle('is-active', i === currentIndex);
+                        });
+
+                        updateDots();
+                    }
+
+                    function next() {
+                        if (slides.length <= 1) return;
+
+                        // When approaching the right edge, move the first slide
+                        // to the end so movement stays continuous.
+                        if (currentIndex >= slides.length - 2) {
+                            const first = slides[0];
+                            track.appendChild(first);
+                            slides = Array.from(carousel.querySelectorAll('.program-carousel-slide'));
+                            currentIndex -= 1;
+                        }
+
+                        logicalIndex = (logicalIndex + 1) % dots.length;
+                        goTo(currentIndex + 1);
+                    }
+
+                    function prev() {
+                        if (slides.length <= 1) return;
+
+                        // When approaching the left edge, move the last slide
+                        // to the front so movement stays continuous.
+                        if (currentIndex <= 1) {
+                            const last = slides[slides.length - 1];
+                            track.insertBefore(last, slides[0]);
+                            slides = Array.from(carousel.querySelectorAll('.program-carousel-slide'));
+                            currentIndex += 1;
+                        }
+
+                        logicalIndex = (logicalIndex - 1 + dots.length) % dots.length;
+                        goTo(currentIndex - 1);
+                    }
+
+                    // Clicking a card first recenters it; clicking again
+                    // while already centered follows the link as normal.
+                    slides.forEach((slide) => {
+                        const link = slide.querySelector('a');
+                        if (!link) return;
+
+                        link.addEventListener('click', (event) => {
+                            const domIndex = slides.indexOf(slide);
+                            if (domIndex === -1) return;
+
+                            if (domIndex !== currentIndex) {
+                                event.preventDefault();
+                                stopAuto();
+                                logicalIndex = domIndex % dots.length;
+                                goTo(domIndex);
+                                startAuto();
+                            }
+                        });
+                    });
+
+                    function startAuto() {
+                        if (autoTimer) return;
+                        autoTimer = setInterval(next, AUTO_INTERVAL);
+                    }
+
+                    function stopAuto() {
+                        if (!autoTimer) return;
+                        clearInterval(autoTimer);
+                        autoTimer = null;
+                    }
+
+                    // Touch swipe support
+                    trackWrapper.addEventListener('touchstart', (e) => {
+                        if (!e.touches || e.touches.length !== 1) return;
+                        isDragging = true;
+                        startX = e.touches[0].clientX;
+                        startY = e.touches[0].clientY;
+                        stopAuto();
+                    }, { passive: true });
+
+                    trackWrapper.addEventListener('touchmove', (e) => {
+                        if (!isDragging || !e.touches || e.touches.length !== 1) return;
+                        const dx = e.touches[0].clientX - startX;
+                        const dy = e.touches[0].clientY - startY;
+                        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+                            // horizontal swipe
+                            isDragging = false;
+                            if (dx < 0) {
+                                next();
+                            } else {
+                                prev();
+                            }
+                            startAuto();
+                        }
+                    }, { passive: true });
+
+                    trackWrapper.addEventListener('touchend', () => {
+                        isDragging = false;
+                        startAuto();
+                    });
+
+                    // Mouse drag swipe support (desktop)
+                    trackWrapper.addEventListener('mousedown', (e) => {
+                        if (e.button !== 0) return; // left button only
+                        isDragging = true;
+                        startX = e.clientX;
+                        startY = e.clientY;
+                        stopAuto();
+                    });
+
+                    window.addEventListener('mousemove', (e) => {
+                        if (!isDragging) return;
+                        const dx = e.clientX - startX;
+                        const dy = e.clientY - startY;
+                        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+                            isDragging = false;
+                            if (dx < 0) {
+                                next();
+                            } else {
+                                prev();
+                            }
+                            startAuto();
+                        }
+                    });
+
+                    window.addEventListener('mouseup', () => {
+                        if (!isDragging) return;
+                        isDragging = false;
+                        startAuto();
+                    });
+
+                    // Trackpad horizontal scroll support (laptops)
+                    let lastWheelTime = 0;
+                    trackWrapper.addEventListener('wheel', (e) => {
+                        const now = Date.now();
+                        const dx = e.deltaX;
+                        const dy = e.deltaY;
+                        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+                            // Throttle to avoid multiple slides per gesture
+                            if (now - lastWheelTime < 500) return;
+                            lastWheelTime = now;
+                            e.preventDefault();
+                            stopAuto();
+                            if (dx > 0) {
+                                next();
+                            } else {
+                                prev();
+                            }
+                            startAuto();
+                        }
+                    }, { passive: false });
+
+                    // Navigation buttons
+                    if (prevBtn) prevBtn.addEventListener('click', () => {
+                        stopAuto();
+                        prev();
+                        startAuto();
+                    });
+
+                    if (nextBtn) nextBtn.addEventListener('click', () => {
+                        stopAuto();
+                        next();
+                        startAuto();
+                    });
+
+                    window.addEventListener('resize', () => {
+                        // Re-center active slide on resize
+                        goTo(currentIndex);
+                    });
+
+                    // Initial state
+                    goTo(currentIndex);
+                    startAuto();
+                });
+            })();
+        </script>
     </section>
 
     <section>

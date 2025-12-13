@@ -46,6 +46,14 @@ select {
   color: var(--refero-foreground);
 }
 
+/* Make media naturally scale on small screens */
+img,
+video,
+iframe {
+  max-width: 100%;
+  height: auto;
+}
+
 html { scroll-behavior: smooth; }
 
 /* Background canvas */
@@ -117,6 +125,13 @@ main,
   padding-bottom: 3rem;
   position: relative;
   z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .theme-nebula main {
+    padding-top: 5.5rem;
+    padding-bottom: 2.25rem;
+  }
 }
 
 .theme-nebula footer {

@@ -89,10 +89,15 @@ SS_RECOMMENDATIONS_URL = "https://api.semanticscholar.org/recommendations/v1/pap
 
 def get_paper_id(title: str) -> str | None:
     """Uses the /paper/search endpoint to find a paper's unique ID."""
+    api_key = settings.SEMANTIC_SCHOLAR_CONFIG.get("API_KEY")
+    if not api_key:
+        print("Semantic Scholar API key not configured; skipping ID lookup.")
+        return None
+
     search_url = f"{SS_API_BASE_URL}/paper/search"
     
     headers = {
-        'x-api-key': settings.SEMANTIC_SCHOLAR_CONFIG.get("API_KEY"),
+        'x-api-key': api_key,
         'Content-Type': 'application/json'
     }
     
@@ -124,41 +129,66 @@ def get_thesis_recommendations(thesis_title: str, ss_paper_id: str = None) -> li
     Fetches related paper recommendations using a two-step process: lookup and recommendation.
     Uses stored ss_paper_id if available, otherwise looks it up by title.
     """
+    api_key = settings.SEMANTIC_SCHOLAR_CONFIG.get("API_KEY")
+    if not api_key:
+        print("Semantic Scholar API key not configured; skipping recommendations fetch.")
+        return []
+
     paper_id = ss_paper_id
-    
+
     if not paper_id:
         paper_id = get_paper_id(thesis_title)
-    
-    if not paper_id:
-        print(f"No Semantic Scholar ID found for: {thesis_title}")
-        return []
 
-    recommendations_url = f"{SS_RECOMMENDATIONS_URL}{paper_id}"
-    
-    headers = {
-        'x-api-key': settings.SEMANTIC_SCHOLAR_CONFIG.get("API_KEY"),
-        'Content-Type': 'application/json'
-    }
+    # Try ID-based recommendations first if we have a paper ID
+    if paper_id:
+        recommendations_url = f"{SS_RECOMMENDATIONS_URL}{paper_id}"
 
-    params = {
-        'fields': 'title,authors.name,year,abstract',
-        'limit': 5
-    }
+        headers = {
+            'x-api-key': api_key,
+            'Content-Type': 'application/json'
+        }
 
+        params = {
+            'fields': 'title,authors.name,year,abstract,paperId',
+            'limit': 5
+        }
+
+        try:
+            response = requests.get(recommendations_url, headers=headers, params=params, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+
+            recs = data.get('recommendedPapers', [])
+            if recs:
+                return recs
+        except requests.exceptions.RequestException as e:
+            print(f"Error fetching recommendations for ID {paper_id}: {e}")
+        except Exception as e:
+            print(f"An unexpected error occurred during recommendation fetch: {e}")
+
+    # Fallback: title-based search recommendations so every thesis
+    # still surfaces some semantically related papers.
     try:
-        response = requests.get(recommendations_url, headers=headers, params=params, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-        
-        # The recommendations endpoint returns a list of papers under 'recommendedPapers'
-        return data.get('recommendedPapers', [])
-
+        search_url = f"{SS_API_BASE_URL}/paper/search"
+        headers = {
+            'x-api-key': api_key,
+            'Content-Type': 'application/json'
+        }
+        search_params = {
+            'query': thesis_title,
+            'fields': 'title,authors.name,year,abstract,paperId',
+            'limit': 5,
+        }
+        search_resp = requests.get(search_url, headers=headers, params=search_params, timeout=10)
+        search_resp.raise_for_status()
+        search_data = search_resp.json()
+        return search_data.get('data', []) or []
     except requests.exceptions.RequestException as e:
-        print(f"Error fetching recommendations for ID {paper_id}: {e}")
-        return []
+        print(f"Error during fallback search recommendations for '{thesis_title}': {e}")
     except Exception as e:
-        print(f"An unexpected error occurred during recommendation fetch: {e}")
-        return []
+        print(f"An unexpected error occurred during fallback recommendations: {e}")
+
+    return []
 
 
 def _build_thesis_queryset():
@@ -177,18 +207,7 @@ def _get_site_stats():
 
 @login_required
 def frontend_home(request):
-    filterable_programs = [
-        {
-            'name': 'BS Information Technology',
-            'logo_url': 'images/SITE-LOGO.jpg',
-            'id': 'it',
-        },
-        {
-            'name': 'BS Computer Science',
-            'logo_url': 'images/ACS-LOGO.png',
-            'id': 'cs',
-        },
-    ]
+    filterable_programs = Program.objects.order_by('prog_name')
 
     active_program_name = request.GET.get('program') or None
 
@@ -271,6 +290,15 @@ def frontend_upload(request):
 
 @login_required
 def frontend_profile(request):
+    if request.method == 'POST':
+        full_name = (request.POST.get('full_name') or '').strip()
+        if full_name:
+            parts = full_name.split(' ', 1)
+            request.user.first_name = parts[0]
+            request.user.last_name = parts[1] if len(parts) > 1 else ''
+            request.user.save()
+        return redirect('home')
+
     uploads = _build_thesis_queryset().filter(uploaded_by=request.user).order_by('-date_added')
     total_views_data = uploads.aggregate(total_views=Sum('view_count'))
     total_views = total_views_data['total_views'] or 0
